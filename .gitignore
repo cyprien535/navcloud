@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+coverage/
+browser-data/
+.aistudio/
+.DS_Store
+*.log
+*.tar.gz
+*.enc
+.env*
+!.env.example

@@ -1,0 +1,29 @@
+FROM debian:bookworm-slim
+
+# Environnement isolé par utilisateur : Xvfb + Openbox + Chromium + x11vnc + noVNC
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    chromium \
+    dbus-x11 \
+    fonts-liberation \
+    novnc \
+    openbox \
+    procps \
+    websockify \
+    x11vnc \
+    xvfb \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m -u 1001 -s /bin/bash browseruser \
+    && mkdir -p /browser-profile /downloads \
+    && chown -R browseruser:browseruser /browser-profile /downloads
+
+COPY infrastructure/scripts/novnc-entrypoint.sh /usr/local/bin/novnc-entrypoint.sh
+RUN chmod +x /usr/local/bin/novnc-entrypoint.sh
+
+USER browseruser
+ENV DISPLAY=:99
+ENV SCREEN_RESOLUTION=1280x800x24
+
+EXPOSE 6080
+ENTRYPOINT ["/usr/local/bin/novnc-entrypoint.sh"]

@@ -1,0 +1,6 @@
+{
+  "name": "Cloud Browser",
+  "description": "Navigateur web cloud privé, persistant et multi-appareils avec environnement Chromium isolé par utilisateur.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
