@@ -5,7 +5,23 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const isPlaceholder = (v: string) =>
+    !v || v.includes('VOTRE-PROJET') || v.includes('VOTRE_CLE');
+
+  const rawUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const rawAnonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const rawAppName = (process.env.APP_NAME || process.env.VITE_APP_NAME || 'Cloud Browser').trim();
+
+  const publicAppConfig = {
+    appName: rawAppName || 'Cloud Browser',
+    supabaseUrl: isPlaceholder(rawUrl) ? '' : rawUrl,
+    supabaseAnonKey: isPlaceholder(rawAnonKey) ? '' : rawAnonKey,
+  };
+
   return {
+    define: {
+      __PUBLIC_APP_CONFIG__: JSON.stringify(publicAppConfig),
+    },
     plugins: [
       react(),
       tailwindcss(),

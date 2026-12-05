@@ -227,6 +227,22 @@ test('TEST 10: Accès non authentifié aux routes API protégées refusé (401 o
   } finally {
     server.close();
   }
+
+  const { default: vercelApp } = await import('../api/index.ts');
+  const vercelServer = http.createServer(vercelApp);
+  await new Promise<void>((resolve) => vercelServer.listen(0, '127.0.0.1', () => resolve()));
+  const vAddr = vercelServer.address();
+  assert.ok(vAddr && typeof vAddr === 'object');
+  const vBase = `http://127.0.0.1:${vAddr.port}`;
+  try {
+    const rwRes = await fetch(`${vBase}/api/index?__path=config/status`);
+    assert.equal(rwRes.status, 200);
+    const rwBody = (await rwRes.json()) as Record<string, unknown>;
+    assert.equal(rwBody.singleUserMode, true);
+    assert.equal('serviceRoleKey' in rwBody, false);
+  } finally {
+    vercelServer.close();
+  }
 });
 
 test('TEST 11: Gestion des profils Chrome isolés (création, bascule, services, suppression)', async () => {

@@ -1,8 +1,13 @@
 import path from 'node:path';
 
 export function getBrowserDataRoot(): string {
-  const raw = process.env.BROWSER_DATA_DIR || path.resolve(process.cwd(), 'browser-data');
-  return path.resolve(raw);
+  if (process.env.BROWSER_DATA_DIR?.trim()) {
+    return path.resolve(process.env.BROWSER_DATA_DIR.trim());
+  }
+  if (process.env.VERCEL === '1') {
+    return path.resolve('/tmp', 'browser-data');
+  }
+  return path.resolve(process.cwd(), 'browser-data');
 }
 
 export function sanitizeSegment(segment: string): string {

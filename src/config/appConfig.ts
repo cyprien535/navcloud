@@ -5,8 +5,11 @@ export interface SearchEngineOption {
   homeUrl: string;
 }
 
+const buildPublicConfig =
+  typeof __PUBLIC_APP_CONFIG__ !== 'undefined' ? __PUBLIC_APP_CONFIG__ : undefined;
+
 export const APP_CONFIG = {
-  appName: 'Cloud Browser',
+  appName: buildPublicConfig?.appName?.trim() || 'Cloud Browser',
   tagline: 'Espace de navigation privé et persistant',
   defaultHomepage: 'https://www.google.com',
   defaultSearchEngine: 'google' as const,

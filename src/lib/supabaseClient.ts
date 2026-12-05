@@ -11,8 +11,11 @@ export interface RuntimePublicConfig {
   hasPrimaryUser?: boolean;
 }
 
-let runtimeSupabaseUrl = '';
-let runtimeSupabaseAnonKey = '';
+const buildPublicConfig =
+  typeof __PUBLIC_APP_CONFIG__ !== 'undefined' ? __PUBLIC_APP_CONFIG__ : undefined;
+
+let runtimeSupabaseUrl = (buildPublicConfig?.supabaseUrl || '').trim();
+let runtimeSupabaseAnonKey = (buildPublicConfig?.supabaseAnonKey || '').trim();
 let runtimeConfigPromise: Promise<RuntimePublicConfig> | null = null;
 let cachedRuntimeConfig: RuntimePublicConfig | null = null;
 

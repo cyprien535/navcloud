@@ -3,7 +3,7 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { chromium, type BrowserContext, type CDPSession, type Page } from 'playwright';
+import type { BrowserContext, CDPSession, Page } from 'playwright';
 import type { WebSocket } from 'ws';
 import {
   cleanStaleChromiumLocks,
@@ -92,7 +92,20 @@ interface UserBrowserInstance {
   internalNewPageDepth: number;
 }
 
-function resolveChromiumBinary(): { executablePath: string | undefined; isHeadlessShell: boolean } {
+async function loadPlaywrightChromium() {
+  if (process.env.VERCEL === '1' && !process.env.CHROMIUM_EXECUTABLE_PATH?.trim()) {
+    throw new Error(
+      'Le moteur Chrome en direct nécessite un serveur Node.js/Docker (VPS, Railway ou Render) ; les fonctions serverless Vercel ne maintiennent pas de navigateur actif.'
+    );
+  }
+  const pkg = 'playwright';
+  const pw = (await import(/* @vite-ignore */ pkg)) as typeof import('playwright');
+  return pw.chromium;
+}
+
+function resolveChromiumBinary(
+  playwrightChromium?: { executablePath: () => string }
+): { executablePath: string | undefined; isHeadlessShell: boolean } {
   const candidates = [
     process.env.CHROMIUM_EXECUTABLE_PATH?.trim(),
     '/usr/bin/google-chrome',
@@ -100,7 +113,7 @@ function resolveChromiumBinary(): { executablePath: string | undefined; isHeadle
     '/opt/google/chrome/chrome',
     (() => {
       try {
-        return chromium.executablePath();
+        return playwrightChromium?.executablePath();
       } catch {
         return undefined;
       }
@@ -378,7 +391,8 @@ export class BrowserManager {
       { mode: 0o600 }
     );
 
-    const { executablePath, isHeadlessShell } = resolveChromiumBinary();
+    const chromium = await loadPlaywrightChromium();
+    const { executablePath, isHeadlessShell } = resolveChromiumBinary(chromium);
     const browserIdentity = resolveDesktopBrowserIdentity(executablePath);
     const userAgent = browserIdentity.userAgent;
     const viewport = { width: 1280, height: 800 };
@@ -1290,7 +1304,8 @@ export class BrowserManager {
     // Si un autre profil est actuellement actif, on ouvre brièvement le profil cible isolé
     const paths = await ensureUserStorageDirectories(userId, targetProfileId);
     await cleanStaleChromiumLocks(userId, targetProfileId);
-    const { executablePath, isHeadlessShell } = resolveChromiumBinary();
+    const chromium = await loadPlaywrightChromium();
+    const { executablePath, isHeadlessShell } = resolveChromiumBinary(chromium);
     const browserIdentity = resolveDesktopBrowserIdentity(executablePath);
     const hasX11Display = Boolean(process.env.DISPLAY?.trim());
     const launchArgs = [
