@@ -12,19 +12,17 @@ import {
   User,
 } from 'lucide-react';
 import { APP_CONFIG } from '../../config/appConfig';
-import { getSupabaseClient, isSupabaseClientConfigured } from '../../lib/supabaseClient';
+import {
+  getCachedRuntimeConfig,
+  getSupabaseClient,
+  initRuntimeConfig,
+  isSupabaseClientConfigured,
+  type RuntimePublicConfig,
+} from '../../lib/supabaseClient';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 
 type AuthMode = 'login' | 'setup_primary' | 'forgot' | 'reset';
-
-interface ConfigStatusResponse {
-  supabaseConfigured: boolean;
-  hasServiceRole: boolean;
-  appName: string;
-  singleUserMode?: boolean;
-  hasPrimaryUser?: boolean;
-}
 
 interface AuthPortalProps {
   initialMode?: 'login' | 'reset';
@@ -33,9 +31,11 @@ interface AuthPortalProps {
 
 export function AuthPortal({ initialMode = 'login', onAuthenticated }: AuthPortalProps) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [statusLoading, setStatusLoading] = useState(initialMode !== 'reset');
-  const [hasPrimaryUser, setHasPrimaryUser] = useState(true);
-  const [hasServiceRole, setHasServiceRole] = useState(true);
+  const cached = getCachedRuntimeConfig();
+  const [supabaseConfigured, setSupabaseConfigured] = useState(() => isSupabaseClientConfigured());
+  const [statusLoading, setStatusLoading] = useState(() => initialMode !== 'reset' && !cached);
+  const [hasPrimaryUser, setHasPrimaryUser] = useState(() => cached?.hasPrimaryUser ?? true);
+  const [hasServiceRole, setHasServiceRole] = useState(() => cached?.hasServiceRole ?? true);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -46,7 +46,6 @@ export function AuthPortal({ initialMode = 'login', onAuthenticated }: AuthPorta
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
-  const supabaseConfigured = isSupabaseClientConfigured();
   const supabase = getSupabaseClient();
 
   useEffect(() => {
@@ -57,23 +56,17 @@ export function AuthPortal({ initialMode = 'login', onAuthenticated }: AuthPorta
     }
 
     let cancelled = false;
-    fetch('/api/config/status')
-      .then((res) => res.json() as Promise<ConfigStatusResponse>)
-      .then((data) => {
+    initRuntimeConfig()
+      .then((data: RuntimePublicConfig) => {
         if (cancelled) return;
         const primaryExists = Boolean(data.hasPrimaryUser);
         const serviceRole = Boolean(data.hasServiceRole);
+        setSupabaseConfigured(isSupabaseClientConfigured() || Boolean(data.supabaseConfigured));
         setHasPrimaryUser(primaryExists);
         setHasServiceRole(serviceRole);
         if (!primaryExists && serviceRole) {
           setMode('setup_primary');
         } else {
-          setMode('login');
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setHasPrimaryUser(true);
           setMode('login');
         }
       })
@@ -293,8 +286,8 @@ export function AuthPortal({ initialMode = 'login', onAuthenticated }: AuthPorta
                 </div>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-700 space-y-1.5">
-                <div>VITE_SUPABASE_URL=...</div>
-                <div>VITE_SUPABASE_ANON_KEY=...</div>
+                <div>SUPABASE_URL=...</div>
+                <div>SUPABASE_ANON_KEY=...</div>
                 <div>SUPABASE_SERVICE_ROLE_KEY=...</div>
               </div>
             </div>

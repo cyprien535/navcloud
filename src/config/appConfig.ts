@@ -6,7 +6,7 @@ export interface SearchEngineOption {
 }
 
 export const APP_CONFIG = {
-  appName: (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_APP_NAME || 'Cloud Browser',
+  appName: 'Cloud Browser',
   tagline: 'Espace de navigation privé et persistant',
   defaultHomepage: 'https://www.google.com',
   defaultSearchEngine: 'google' as const,

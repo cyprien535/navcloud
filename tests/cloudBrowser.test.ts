@@ -194,6 +194,7 @@ test('TEST 10: Accès non authentifié aux routes API protégées refusé (401 o
     const statusBody = (await statusRes.json()) as Record<string, unknown>;
     assert.equal(statusBody.singleUserMode, true);
     assert.equal('email' in statusBody, false);
+    assert.equal('serviceRoleKey' in statusBody, false);
 
     const emptyPassRes = await fetch(`${baseUrl}/api/auth/primary-login`, {
       method: 'POST',

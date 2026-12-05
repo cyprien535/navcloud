@@ -25,8 +25,8 @@ npx playwright install chromium
 
 Copiez `.env.example` vers `.env` et renseignez :
 
-- `VITE_SUPABASE_URL` : URL de votre projet Supabase
-- `VITE_SUPABASE_ANON_KEY` : clé publique `anon` Supabase
+- `SUPABASE_URL` : URL de votre projet Supabase
+- `SUPABASE_ANON_KEY` : clé publique `anon` Supabase
 - `SUPABASE_SERVICE_ROLE_KEY` : clé privée `service_role` (utilisée uniquement côté serveur pour la suppression définitive de `auth.users`)
 - `BACKUP_ENCRYPTION_KEY` : chaîne hexadécimale aléatoire de 64 caractères (`openssl rand -hex 32`)
 - `BROWSER_DATA_DIR` : répertoire persistant des profils (par défaut `./browser-data`)

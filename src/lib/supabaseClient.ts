@@ -1,14 +1,26 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { APP_CONFIG } from '../config/appConfig';
 
-const env = (import.meta as unknown as { env?: Record<string, string> }).env || {};
-const supabaseUrl = (env.VITE_SUPABASE_URL || '').trim();
-const supabaseAnonKey = (env.VITE_SUPABASE_ANON_KEY || '').trim();
+export interface RuntimePublicConfig {
+  supabaseConfigured: boolean;
+  hasServiceRole: boolean;
+  appName: string;
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
+  singleUserMode?: boolean;
+  hasPrimaryUser?: boolean;
+}
+
+let runtimeSupabaseUrl = '';
+let runtimeSupabaseAnonKey = '';
+let runtimeConfigPromise: Promise<RuntimePublicConfig> | null = null;
+let cachedRuntimeConfig: RuntimePublicConfig | null = null;
 
 const isPlaceholder = (v: string) =>
   !v || v.includes('VOTRE-PROJET') || v.includes('VOTRE_CLE');
 
 export function isSupabaseClientConfigured(): boolean {
-  return !isPlaceholder(supabaseUrl) && !isPlaceholder(supabaseAnonKey);
+  return !isPlaceholder(runtimeSupabaseUrl) && !isPlaceholder(runtimeSupabaseAnonKey);
 }
 
 const memoryAuthStorage = new Map<string, string>();
@@ -43,13 +55,59 @@ function clearLegacyLocalAuthTokens(): void {
 
 let cachedClient: SupabaseClient | null = null;
 
+export async function initRuntimeConfig(forceRefresh = false): Promise<RuntimePublicConfig> {
+  if (!forceRefresh && cachedRuntimeConfig) {
+    return cachedRuntimeConfig;
+  }
+  if (!forceRefresh && runtimeConfigPromise) {
+    return runtimeConfigPromise;
+  }
+
+  runtimeConfigPromise = fetch('/api/config/status')
+    .then((res) => res.json() as Promise<RuntimePublicConfig>)
+    .then((data) => {
+      if (data.appName && data.appName.trim()) {
+        APP_CONFIG.appName = data.appName.trim();
+      }
+      const nextUrl = (data.supabaseUrl || '').trim();
+      const nextAnonKey = (data.supabaseAnonKey || '').trim();
+      if (nextUrl && nextAnonKey && (nextUrl !== runtimeSupabaseUrl || nextAnonKey !== runtimeSupabaseAnonKey)) {
+        runtimeSupabaseUrl = nextUrl;
+        runtimeSupabaseAnonKey = nextAnonKey;
+        cachedClient = null;
+      }
+      cachedRuntimeConfig = data;
+      return data;
+    })
+    .catch(() => {
+      const fallback: RuntimePublicConfig = {
+        supabaseConfigured: isSupabaseClientConfigured(),
+        hasServiceRole: false,
+        appName: APP_CONFIG.appName,
+        singleUserMode: true,
+        hasPrimaryUser: true,
+      };
+      cachedRuntimeConfig = fallback;
+      return fallback;
+    })
+    .finally(() => {
+      runtimeConfigPromise = null;
+    });
+
+  return runtimeConfigPromise;
+}
+
+export function getCachedRuntimeConfig(): RuntimePublicConfig | null {
+  return cachedRuntimeConfig;
+}
+
 export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseClientConfigured()) {
     return null;
   }
   if (!cachedClient) {
     clearLegacyLocalAuthTokens();
-    cachedClient = createClient(supabaseUrl, supabaseAnonKey, {
+    cachedClient = createClient(runtimeSupabaseUrl, runtimeSupabaseAnonKey, {
       auth: {
         persistSession: true,
         storage: inMemoryAuthStorage,

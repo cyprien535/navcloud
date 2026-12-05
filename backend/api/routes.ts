@@ -189,7 +189,9 @@ export function createApiRouter(): express.Router {
     res.json({
       supabaseConfigured: cfg.configured,
       hasServiceRole: cfg.hasServiceRole,
-      appName: process.env.VITE_APP_NAME || 'Cloud Browser',
+      appName: (process.env.APP_NAME || process.env.VITE_APP_NAME || 'Cloud Browser').trim(),
+      supabaseUrl: cfg.configured ? cfg.url : '',
+      supabaseAnonKey: cfg.configured ? cfg.anonKey : '',
       singleUserMode: true,
       hasPrimaryUser: Boolean(primary),
     });

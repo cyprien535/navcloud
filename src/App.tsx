@@ -17,6 +17,7 @@ import { apiRequest } from './lib/apiClient';
 import {
   getOrCreateDeviceIdentity,
   getSupabaseClient,
+  initRuntimeConfig,
   isSupabaseClientConfigured,
 } from './lib/supabaseClient';
 import type {
@@ -98,35 +99,46 @@ export default function App() {
       setResetMode(true);
     }
 
-    if (!isSupabaseClientConfigured()) {
-      setAuthChecked(true);
-      setAuthenticated(false);
-      return;
-    }
+    let active = true;
+    let unsubscribe: (() => void) | null = null;
 
-    const supabase = getSupabaseClient()!;
-    supabase.auth.getSession().then(({ data }) => {
-      const hasSession = Boolean(data.session);
-      setAuthenticated(hasSession);
-      setAuthChecked(true);
-      if (hasSession) {
-        void loadWorkspaceData();
-      }
-    });
+    void initRuntimeConfig().then(() => {
+      if (!active) return;
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setResetMode(true);
+      if (!isSupabaseClientConfigured()) {
+        setAuthChecked(true);
+        setAuthenticated(false);
+        return;
       }
-      const isSignedIn = Boolean(session);
-      setAuthenticated(isSignedIn);
-      if (isSignedIn && event === 'SIGNED_IN') {
-        void loadWorkspaceData();
-      }
+
+      const supabase = getSupabaseClient()!;
+      supabase.auth.getSession().then(({ data }) => {
+        if (!active) return;
+        const hasSession = Boolean(data.session);
+        setAuthenticated(hasSession);
+        setAuthChecked(true);
+        if (hasSession) {
+          void loadWorkspaceData();
+        }
+      });
+
+      const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          setResetMode(true);
+        }
+        const isSignedIn = Boolean(session);
+        setAuthenticated(isSignedIn);
+        if (isSignedIn && event === 'SIGNED_IN') {
+          void loadWorkspaceData();
+        }
+      });
+
+      unsubscribe = () => sub.subscription.unsubscribe();
     });
 
     return () => {
-      sub.subscription.unsubscribe();
+      active = false;
+      if (unsubscribe) unsubscribe();
     };
   }, [loadWorkspaceData]);
 

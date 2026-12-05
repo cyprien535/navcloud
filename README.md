@@ -15,7 +15,7 @@ Chaque utilisateur dispose d’un compte personnel relié à **un unique profil 
 
 ## Prérequis & Installation rapide
 
-1. Copier `.env.example` vers `.env` et renseigner `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` et `BACKUP_ENCRYPTION_KEY`.
+1. Copier `.env.example` vers `.env` et renseigner `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` et `BACKUP_ENCRYPTION_KEY`.
 2. Exécuter `database/migrations/001_initial_schema.sql` puis `database/policies/rls_policies.sql` dans votre projet Supabase.
 3. Installer et démarrer :
 
